@@ -51,13 +51,13 @@ const sessions = () => sessP ||= (async () => { // da righe-serie a sessioni
   return [...m.values()];
 })();
 const METRIC = { volume: s => s.vol, durata: s => s.dur, sessioni: () => 1, serie: s => s.n };
-function load(id, day){
-  return cache[id + (day ? "|" + day : "")] ||= (async () => {
+function load(id, dayFilter){
+  return cache[id + (dayFilter ? "|" + dayFilter : "")] ||= (async () => {
     const s = C.SOURCES[id];
     if (!C.SUPABASE_URL || !window.supabase) return s.demo ? demo(s.demo) : [];
     if (s.kind === "workouts") {
       const f = s.match ? (x => { const v = x.x.filter(e => s.match.test(e[0])).map(e => e[1]); return v.length ? Math.max(...v) : null; }) : METRIC[s.metric];
-      return (await sessions()).filter(x => !day || x.day === day).map(x => ({ d: x.d, v: f(x) })).filter(r => r.v != null && isFinite(r.v));
+      return (await sessions()).filter(x => !dayFilter || x.day === dayFilter).map(x => ({ d: x.d, v: f(x) })).filter(r => r.v != null && isFinite(r.v));
     }
     const rows = await fetchAll(s.table, `${s.date},${s.col}${s.daily ? ",completed" : ""}`, s.date, s.col, s.where);
     let out = rows.map(r => ({ d: day(r[s.date]), v: s.parse === "hm" ? hm(r[s.col]) : +r[s.col], c: r.completed })).filter(r => isFinite(r.v));
